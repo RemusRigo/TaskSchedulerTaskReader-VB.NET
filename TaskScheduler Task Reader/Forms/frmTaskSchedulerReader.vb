@@ -1,17 +1,16 @@
 '--------------------------------------------------------------------------------------------------
-' Task Scheduler Reader
+' Task Scheduler Reader: frmTaskSchedulerReader.vb
 '    © 2026 Remus Rigo
-'       v1.0.20260911
+'       v1.0.20261127
 '--------------------------------------------------------------------------------------------------
 
 Imports System.IO
-Imports System.Linq
 Imports TaskSchedulerTaskReader.API
 
 Public Class frmTaskSchedulerReader
 
    Private tasksPath As String
-   Private Const SYSMENU_ABOUT_ID As UInteger = 1000
+   Private Const SYSMENU_ABOUT_ID As UInteger = &H3F0   ' low 4 bits must be 0 (Windows uses them internally)
 
    '===============================================================================================
    Protected Overrides Sub OnHandleCreated(e As EventArgs)
@@ -25,8 +24,12 @@ Public Class frmTaskSchedulerReader
    Protected Overrides Sub WndProc(ByRef m As Message)
       MyBase.WndProc(m)
       If m.Msg = WM_SYSCOMMAND Then
-         If CUInt(m.WParam) = SYSMENU_ABOUT_ID Then
-            frmAbout.ShowDialog()
+         ' mask off the low 4 bits of wParam before comparing (see WM_SYSCOMMAND docs)
+         If (m.WParam.ToInt64() And &HFFF0L) = SYSMENU_ABOUT_ID Then
+            ' own instance, disposed after closing; owned by this form so it centres on it and stays on top of it
+            Using f As New frmAbout()
+               f.ShowDialog(Me)
+            End Using
          End If
       End If
    End Sub
@@ -44,6 +47,7 @@ Public Class frmTaskSchedulerReader
 
       lvTasks.View = View.Details
       lvTasks.FullRowSelect = True
+      lvTasks.ShowItemToolTips = True                ' hover a red row to see why it failed to parse
       lvTasks.Columns.Add("Task", 220)
       lvTasks.Columns.Add("Folder", 260)
       lvTasks.Columns.Add("Author", 150)
@@ -94,18 +98,24 @@ Public Class frmTaskSchedulerReader
 
       For Each f In files
          Dim item As New ListViewItem(Path.GetFileName(f))
+         item.Name = f                                             ' full file path, used by the details pane
+         Dim folder As String = Path.GetDirectoryName("\" & Path.GetRelativePath(tasksPath, f))
+
          Try
             Dim task = parseTaskXml.ReadTask(f, tasksPath)
-            item.SubItems.Add(Path.GetDirectoryName(task.TaskPath))
+            item.SubItems.Add(folder)
             item.SubItems.Add(task.Author)
             item.SubItems.Add(If(task.Enabled, "Yes", "No"))
             item.SubItems.Add(task.PrincipalId)
             item.Tag = task
          Catch ex As Exception
-            item.SubItems.Add("")
-            item.SubItems.Add("")
-            item.SubItems.Add("")
-            item.SubItems.Add("Parse error: " & ex.Message)
+            item.SubItems.Add(folder)                               ' the folder is still known
+            item.SubItems.Add("")                                   ' Author
+            item.SubItems.Add("")                                   ' Enabled
+            item.SubItems.Add("")                                   ' Run As
+            item.ForeColor = Color.Firebrick                        ' failed rows stand out
+            item.ToolTipText = "Parse error: " & ex.Message         ' hover shows the reason
+            item.Tag = ex                                           ' the details pane shows the full error
          End Try
          lvTasks.Items.Add(item)
       Next
@@ -124,8 +134,18 @@ Public Class frmTaskSchedulerReader
    Private Sub lvTasks_SelectedIndexChanged(sender As Object, e As EventArgs) Handles lvTasks.SelectedIndexChanged
       lvDetails.Items.Clear()
       If lvTasks.SelectedItems.Count = 0 Then Exit Sub
+      Dim sel As ListViewItem = lvTasks.SelectedItems(0)
 
-      Dim task = TryCast(lvTasks.SelectedItems(0).Tag, ScheduledTask)
+      ' task file that could not be parsed: show the error instead of an empty pane
+      Dim err = TryCast(sel.Tag, Exception)
+      If err IsNot Nothing Then
+         LV_AddItem("File", sel.Name)
+         LV_AddItem("Parse error", err.Message)
+         LV_AddItem("Error type", err.GetType().Name)
+         Exit Sub
+      End If
+
+      Dim task = TryCast(sel.Tag, ScheduledTask)
       If task Is Nothing Then Exit Sub
 
       LV_AddItem("Task Path", task.TaskPath)

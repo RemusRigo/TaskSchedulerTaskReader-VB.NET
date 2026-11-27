@@ -60,7 +60,10 @@ TaskScheduler Task Reader is portable: there is no installer.
    * Actions: command, Arguments, Working Directory
    * Triggers: Trigger Enabled, End Boundary
 
-Files that can't be read are reported after the scan.
+Task files that can't be parsed (damaged or not a task definition) are listed in **red**:
+hover over the row to see the error, or click it to see the file path, the error message and the error type in the lower list.
+If no tasks are found because some folders can't be accessed, those folders are listed in a message after the scan.
+
 Right-click the title bar → **About...** for version information.
 
 
