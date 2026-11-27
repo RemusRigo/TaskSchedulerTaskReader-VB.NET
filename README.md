@@ -3,14 +3,14 @@ TaskScheduler Task Reader: reads all Task Scheduler tasks of all users, straight
 
 
 
-## Author
+## 👤 Author
 
 * [@remusrigo](https://github.com/RemusRigo)
 * [@remusrigo](https://sourceforge.net/u/remusrigo/profile)
 
 
 
-## Features
+## ✨ Features
 
 * Reads the task files from `%SystemRoot%\System32\Tasks` (all subfolders), or browse for path
 * Task list: name, folder, author, enabled, run as
@@ -20,13 +20,13 @@ TaskScheduler Task Reader: reads all Task Scheduler tasks of all users, straight
 
 
 
-## User's Guide
+## ⚙️ User's Guide
 
 See the [User's Guide](Users%20Guide.md) for downloads, runtimes, installation and usage.
 
 
 
-## Statistics
+## 🛠️ Statistics
 
 ![Lang](https://img.shields.io/badge/Language-VB.NET-blue)
 <br>
@@ -46,7 +46,7 @@ See the [User's Guide](Users%20Guide.md) for downloads, runtimes, installation a
 
 
 
-## Roadmap
+## 🗺️ Roadmap
 
 * 2026-11-27: Fix: About dialog (own instance owned by the main window, system menu ID masking)
 * 2026-11-26: Fix: if a task fails, show some information in the panel and on mouse over
